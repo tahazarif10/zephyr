@@ -175,7 +175,11 @@ static void uart_sifive_irq_tx_enable(const struct device *dev)
 {
 	volatile struct uart_sifive_regs_t *uart = DEV_UART(dev);
 
+	unsigned int key = irq_lock();
+
 	uart->ie |= IE_TXWM;
+
+	irq_unlock(key);
 }
 
 /**
@@ -187,7 +191,11 @@ static void uart_sifive_irq_tx_disable(const struct device *dev)
 {
 	volatile struct uart_sifive_regs_t *uart = DEV_UART(dev);
 
+	unsigned int key = irq_lock();
+
 	uart->ie &= ~IE_TXWM;
+
+	irq_unlock(key);
 }
 
 /**
@@ -231,7 +239,11 @@ static void uart_sifive_irq_rx_enable(const struct device *dev)
 {
 	volatile struct uart_sifive_regs_t *uart = DEV_UART(dev);
 
+	unsigned int key = irq_lock();
+
 	uart->ie |= IE_RXWM;
+
+	irq_unlock(key);
 }
 
 /**
@@ -243,7 +255,11 @@ static void uart_sifive_irq_rx_disable(const struct device *dev)
 {
 	volatile struct uart_sifive_regs_t *uart = DEV_UART(dev);
 
+	unsigned int key = irq_lock();
+
 	uart->ie &= ~IE_RXWM;
+
+	irq_unlock(key);
 }
 
 /**
