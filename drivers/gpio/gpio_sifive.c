@@ -220,6 +220,11 @@ static int gpio_sifive_pin_interrupt_configure(const struct device *dev,
 	volatile struct gpio_sifive_t *gpio = DEV_GPIO(dev);
 	const struct gpio_sifive_config *cfg = DEV_GPIO_CFG(dev);
 
+	unsigned int key = irq_lock();
+
+	/* The interrupt-enable registers are shared by all pins. Protect the
+	 * read-modify-write sequence from updates made by another pin's ISR.
+	 */
 	gpio->rise_ie &= ~BIT(pin);
 	gpio->fall_ie &= ~BIT(pin);
 	gpio->high_ie &= ~BIT(pin);
@@ -256,9 +261,12 @@ static int gpio_sifive_pin_interrupt_configure(const struct device *dev,
 		irq_enable(gpio_sifive_pin_irq(cfg->gpio_irq_base, pin));
 		break;
 	default:
+		irq_unlock(key);
 		__ASSERT(false, "Invalid MODE %d passed to driver", mode);
 		return -ENOTSUP;
 	}
+
+	irq_unlock(key);
 
 	return 0;
 }
