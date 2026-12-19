@@ -16,7 +16,7 @@
  *
  * Reported value units: picofarads (pF).
  *   val->val1 = integer pF
- *   val->val2 = fractional pF × 10^6  (... so femtofarads)
+ *   val->val2 = fractional pF × 10^6
  */
 
 #include <zephyr/device.h>
@@ -31,7 +31,7 @@ LOG_MODULE_REGISTER(fdc1004, CONFIG_SENSOR_LOG_LEVEL);
 
 struct fdc1004_data {
 	/*
-	 * Raw 16-bit signed measurement for each channel (CIN1..CIN4),
+	 * Raw 24-bit signed measurement for each channel (CIN1..CIN4),
 	 * sign-extended to int32_t.
 	 */
 	int32_t raw[4];
@@ -185,6 +185,7 @@ static int fdc1004_channel_get(const struct device *dev,
 	const struct fdc1004_config *cfg = dev->config;
 	const struct fdc1004_data *data = dev->data;
 	enum fdc1004_channel priv_chan = (enum fdc1004_channel)chan;
+	int64_t pf_upf;
 	int ch;
 
 	if (priv_chan < FDC1004_CHAN_CIN1 || priv_chan > FDC1004_CHAN_CIN4) {
@@ -195,16 +196,14 @@ static int fdc1004_channel_get(const struct device *dev,
 	/*
 	 * Convert raw (16+8)-bit signed count to picofarads:
 	 *
-	 *   C_actual = (raw / 2^23) * 15 pF  +  capdac * 3.125 pF
+	 *   C_actual = (raw / 2^19) pF + capdac * 3.125 pF
 	 *
 	 * Work in units of "millionths of a picofarad" to keep integer
 	 * arithmetic throughout, then split into val1 (integer pF) and
 	 * val2 (fractional pF * 10^6).
 	 */
-
-	int64_t pf_upf = ((int64_t)data->raw[ch] * (int64_t)FDC1004_FULL_SCALE_PF * 1000000LL)
-			 >> 23; /* divide by 2^23 */
-	pf_upf += (int64_t)cfg->capdac[ch] * FDC1004_CAPDAC_STEP_NPF;
+	pf_upf = ((int64_t)data->raw[ch] * 1000000LL) >> 19;
+	pf_upf += (int64_t)cfg->capdac[ch] * FDC1004_CAPDAC_STEP_UPF;
 
 	val->val1 = (int32_t)(pf_upf / 1000000LL);
 	val->val2 = (int32_t)(pf_upf % 1000000LL);
